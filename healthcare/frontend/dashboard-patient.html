@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Health Records | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body>
+    <div class="container fade-in">
+        <header style="margin-bottom: 2rem;">
+            <h1>My Health Dashboard</h1>
+            <p style="color: var(--text-muted);">View your consultations, prescriptions, and triage results.</p>
+        </header>
+
+        <section class="glass-card" style="margin-bottom: 2rem; border-left: 5px solid var(--primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2>Latest Appointment</h2>
+                <span class="badge badge-patient">CONFIRMED</span>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <i class="bi bi-calendar-check" style="font-size: 2rem; color: var(--primary);"></i>
+                <div>
+                    <p style="font-weight: 700;">Dr. Ramesh Sharma</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Thursday, 14 Dec | 10:30 AM</p>
+                </div>
+            </div>
+            <button class="btn btn-outline" style="margin-top: 1rem; padding: 0.75rem;">JOIN CALL</button>
+        </section>
+
+        <div style="display: flex; gap: 1rem; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0.5rem;">
+            <div class="glass-card" style="min-width: 150px; padding: 1rem; text-align: center;">
+                <i class="bi bi-thermometer-half" style="font-size: 1.5rem; color: var(--danger);"></i>
+                <p style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--text-muted);">Temperature</p>
+                <p style="font-weight: 800; font-size: 1.2rem;">98.6°F</p>
+            </div>
+            <div class="glass-card" style="min-width: 150px; padding: 1rem; text-align: center;">
+                <i class="bi bi-activity" style="font-size: 1.5rem; color: var(--success);"></i>
+                <p style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--text-muted);">Heart Rate</p>
+                <p style="font-weight: 800; font-size: 1.2rem;">72 BPM</p>
+            </div>
+            <div class="glass-card" style="min-width: 150px; padding: 1rem; text-align: center;">
+                <i class="bi bi-droplet-half" style="font-size: 1.5rem; color: var(--primary);"></i>
+                <p style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--text-muted);">SpO2</p>
+                <p style="font-weight: 800; font-size: 1.2rem;">98%</p>
+            </div>
+        </div>
+
+        <h2>Health History</h2>
+        <div style="margin-top: 1rem;">
+            <div class="glass-card"
+                style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <p style="font-weight: 700;">Mild Fever (Self-Triage)</p>
+                    <p style="color: var(--text-muted); font-size: 0.8rem;">Dec 10, 2024</p>
+                </div>
+                <span class="badge" style="background: #dcfce7; color: #166534;">MILD</span>
+            </div>
+            <div class="glass-card" style="margin-bottom: 1rem;">
+                <p style="font-weight: 700;">Prescription: Paracetamol 500mg</p>
+                <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem;">Dec 10, 2024 - Dr. Ramesh
+                </p>
+                <button class="btn btn-outline" style="padding: 0.5rem; font-size: 0.9rem;">VIEW PRESCRIPTION
+                    IMAGE</button>
+            </div>
+        </div>
+
+        <div style="height: 100px;"></div>
+    </div>
+
+    <!-- Same Nav as Home -->
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="bi bi-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="consultation.html" class="nav-item">
+            <i class="bi bi-calendar-event"></i>
+            <span>Book</span>
+        </a>
+        <a href="profile.html" class="nav-item">
+            <i class="bi bi-person"></i>
+            <span>Profile</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+    </nav>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

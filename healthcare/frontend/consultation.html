@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Consultation | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body>
+    <div class="container fade-in">
+        <header style="margin-bottom: 2rem;">
+            <h1>Tele-Consultation</h1>
+            <p style="color: var(--text-muted);">Connect with specialist doctors from your mobile.</p>
+        </header>
+
+        <!-- Bandwidth Awareness -->
+        <div id="bandwidth-warning"
+            style="display: block; background: #fff7ed; color: #9a3412; padding: 1rem; border-radius: 1rem; margin-bottom: 1.5rem; border: 1px solid #ffedd5;">
+            <p style="font-size: 0.9rem; font-weight: 700;">
+                <i class="bi bi-speedometer2"></i> High Bandwidth Needed:
+                Connecting to video calls requires a stable 3G/4G connection.
+            </p>
+            <button onclick="toggleAudioOnly()" class="btn btn-outline"
+                style="margin-top: 0.5rem; padding: 0.5rem; font-size: 0.8rem; background: white;">SWITCH TO AUDIO
+                ONLY</button>
+        </div>
+
+        <section id="booking-section">
+            <h2 style="margin-bottom: 1rem;">Book a New Consultation</h2>
+            <form id="booking-form" class="glass-card">
+                <div class="form-field">
+                    <label for="doctor">Select Specialist</label>
+                    <select id="doctor" required>
+                        <option value="1">Dr. Ramesh Sharma (General Physician)</option>
+                        <option value="2">Dr. Priya Gupta (Pediatrician)</option>
+                        <option value="3">Dr. Anil Kapur (Cardiologist)</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="date-time">Preferred Date & Time</label>
+                    <input type="datetime-local" id="date-time" required>
+                </div>
+                <div class="form-field">
+                    <label for="symptoms-summary">Briefly mention your symptoms</label>
+                    <textarea id="symptoms-summary" rows="3" placeholder="e.g. Cough and chest pain"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">SCHEDULE APPOINTMENT</button>
+            </form>
+        </section>
+
+        <section id="history-section" style="margin-top: 2.5rem;">
+            <h2 style="margin-bottom: 1rem;">Past Consultations</h2>
+            <div class="glass-card" style="margin-bottom: 1rem; border-left: 5px solid var(--success);">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                    <p style="font-weight: 700;">Dr. Ramesh Sharma</p>
+                    <span class="badge badge-patient">COMPLETED</span>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Dec 12, 2024 | 10:30 AM</p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem;">VIEW NOTES</button>
+                    <button class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem;">PRESCRIPTION</button>
+                </div>
+            </div>
+        </section>
+
+        <div style="height: 100px;"></div>
+    </div>
+
+    <!-- Video Modal Placeholder -->
+    <div id="video-overlay"
+        style="display: none; position: fixed; inset: 0; background: black; z-index: 3000; align-items: center; justify-content: center; flex-direction: column; color: white;">
+        <div
+            style="width: 100%; height: 75%; background: #333; display: flex; align-items: center; justify-content: center;">
+            <i class="bi bi-camera-video-off" style="font-size: 4rem; opacity: 0.5;"></i>
+            <p style="margin-top: 2rem;">Connecting with Doctor...</p>
+        </div>
+        <div style="width: 100%; padding: 2rem; display: flex; justify-content: space-around;">
+            <button class="btn btn-danger" onclick="endCall()"
+                style="width: 70px; height: 70px; border-radius: 50%; padding: 0;"><i class="bi bi-telephone-x-fill"
+                    style="font-size: 1.5rem; margin: 0;"></i></button>
+            <button class="btn" style="width: 70px; height: 70px; border-radius: 50%; padding: 0; background: #555;"><i
+                    class="bi bi-mic-mute-fill" style="margin: 0;"></i></button>
+            <button id="camera-toggle" class="btn" onclick="toggleCamera()"
+                style="width: 70px; height: 70px; border-radius: 50%; padding: 0; background: #555;"><i
+                    class="bi bi-camera-video-fill" style="margin: 0;"></i></button>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="bi bi-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="consultation.html" class="nav-item active">
+            <i class="bi bi-calendar-event"></i>
+            <span>Book</span>
+        </a>
+        <a href="profile.html" class="nav-item">
+            <i class="bi bi-person"></i>
+            <span>Profile</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+    </nav>
+
+    <script src="js/app.js"></script>
+    <script src="js/indexeddb.js"></script>
+    <script>
+        const bookingForm = document.getElementById('booking-form');
+        const videoOverlay = document.getElementById('video-overlay');
+        const doctorSelect = document.getElementById('doctor');
+        const historyContainer = document.getElementById('history-section');
+
+        // Fetch doctors and history on load
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDoctors();
+            fetchHistory();
+        });
+
+        async function fetchDoctors() {
+            try {
+                const response = await fetch(`${App.API_URL}/auth/doctors`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+                });
+                const doctors = await response.json();
+                if (response.ok) {
+                    doctorSelect.innerHTML = doctors.map(d =>
+                        `<option value="${d.id}">${d.full_name} (${d.qualification || 'General Physician'})</option>`).join('');
+                }
+            } catch (err) {
+                console.error("Failed to fetch doctors", err);
+            }
+        }
+
+        async function fetchHistory() {
+            try {
+                const response = await fetch(`${App.API_URL}/consultation/history`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    const html = result.records.map(r => `
+                        <div class="glass-card" style="margin-bottom: 1rem; border-left: 5px solid ${r.status === 'completed' ? 'var(--success)' : 'var(--primary)'}; opacity: ${r.status === 'completed' ? '0.7' : '1'};">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                <p style="font-weight: 700;">${r.doctor_name || 'Specialist Visit'}</p>
+                                <span class="badge ${r.status === 'completed' ? 'badge-patient' : ''}">${r.status.toUpperCase()}</span>
+                            </div>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">${r.time}</p>
+                            <p style="font-size: 0.9rem; margin-bottom: 1rem;"><strong>Symptoms:</strong> ${r.symptoms || 'None'}</p>
+                            ${r.status === 'pending' ? '<button class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem;" onclick="startMockCall()">JOIN CALL</button>' : ''}
+                        </div>
+                    `).join('');
+                    historyContainer.innerHTML = '<h2 style="margin-bottom: 1rem;">Consultation History</h2>' + (html || '<p>No history found.</p>');
+                }
+            } catch (err) {
+                console.error("Failed to fetch history", err);
+            }
+        }
+
+        bookingForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                doctor_id: doctorSelect.value,
+                time: document.getElementById('date-time').value,
+                symptoms: document.getElementById('symptoms-summary').value
+            };
+
+            if (!navigator.onLine) {
+                if (typeof OfflineDB !== 'undefined') {
+                    await OfflineDB.addToQueue('appointments', data);
+                    App.alert('Saved Offline', 'Appointment request saved. Will sync when online.');
+                }
+            } else {
+                try {
+                    const response = await fetch(`${App.API_URL}/consultation/book`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    if (response.ok) {
+                        App.alert('Scheduled', 'Appointment booked successfully!');
+                        fetchHistory();
+                    } else {
+                        const err = await response.json();
+                        App.alert('Error', err.msg || 'Booking failed', 'danger');
+                    }
+                } catch (err) {
+                    App.alert('Error', 'Server connection failed', 'danger');
+                }
+            }
+            bookingForm.reset();
+        };
+
+        window.toggleAudioOnly = () => {
+            App.alert('Audio Mode', 'Switched to low-bandwidth audio-only mode.');
+            document.getElementById('camera-toggle').classList.add('btn-danger');
+            document.getElementById('camera-toggle').innerHTML = '<i class="bi bi-camera-video-off-fill"></i>';
+        };
+
+        window.startMockCall = () => {
+            videoOverlay.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.endCall = () => {
+            videoOverlay.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        };
+
+        window.toggleCamera = () => {
+            const cam = document.getElementById('camera-toggle');
+            cam.classList.toggle('btn-danger');
+        };
+    </script>
+</body>
+
+</html>

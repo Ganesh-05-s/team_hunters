@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body style="background: #eff6ff;">
+    <div class="container fade-in" style="max-width: 800px;">
+        <header style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+                <h1 id="doctor-name">Dr. Ramesh Sharma</h1>
+                <p id="doctor-meta" style="color: var(--text-muted); font-weight: 500;">General Physician | Rampur
+                    Region</p>
+            </div>
+            <button onclick="logout()" class="badge"
+                style="background: white; color: black; border: 1px solid #ccc; text-decoration: none; cursor: pointer;">LOGOUT</button>
+        </header>
+
+        <section style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem;">
+            <div class="glass-card"
+                style="background: white; border-top: 4px solid var(--primary); text-align: center;">
+                <h2 id="appt-count" style="font-size: 2rem;">0</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Appointments Today</p>
+            </div>
+            <div class="glass-card" style="background: white; border-top: 4px solid var(--accent); text-align: center;">
+                <h2 style="font-size: 2rem;">4.8</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Patient Satisfaction</p>
+            </div>
+        </section>
+
+        <h2>Upcoming Queue</h2>
+        <div id="queue-list" style="margin-top: 1rem;">
+            <!-- Dynamic Queue -->
+            <p style="color: var(--text-muted);">Loading schedule...</p>
+        </div>
+
+        <h2 style="margin-top: 2rem;">Recent Completions</h2>
+        <div style="margin-top: 1rem; opacity: 0.7;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #e2e8f0; text-align: left;">
+                        <th style="padding: 0.75rem 0;">Patient</th>
+                        <th style="padding: 0.75rem 0;">Time</th>
+                        <th style="padding: 0.75rem 0;">Diagnosis</th>
+                    </tr>
+                </thead>
+                <tbody id="history-table">
+                    <!-- Dynamic Data -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDashboard();
+        });
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch(`${App.API_URL}/doctor/dashboard`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Update user info
+                    const user = JSON.parse(localStorage.getItem('user_data'));
+                    document.getElementById('doctor-name').textContent = user.full_name;
+                    document.getElementById('doctor-meta').textContent = `${user.qualification || 'Physician'} | ${user.region || 'Assigned Region'}`;
+
+                    // Update count
+                    document.getElementById('appt-count').textContent = data.appointment_queue.length;
+
+                    // Render Queue
+                    const queueContainer = document.getElementById('queue-list');
+                    if (data.appointment_queue.length === 0) {
+                        queueContainer.innerHTML = '<p style="color: var(--text-muted);">No upcoming appointments.</p>';
+                    } else {
+                        queueContainer.innerHTML = data.appointment_queue.map(a => `
+                            <div class="glass-card" style="margin-bottom: 1rem; background: white;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                                    <div>
+                                        <h3 style="margin-bottom: 0.25rem;">${a.patient_name}</h3>
+                                        <p style="color: var(--text-muted); font-size: 0.9rem;"><i class="bi bi-clock"></i> ${a.time}</p>
+                                    </div>
+                                    <span class="badge" style="background: #fef3c7; color: #92400e;">${a.status.toUpperCase()}</span>
+                                </div>
+                                <div style="background: #f8fafc; padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem;">
+                                    <p style="font-size: 0.9rem; font-weight: 700;">Reason:</p>
+                                    <p style="font-size: 0.9rem; color: var(--text-muted);">${a.symptoms || 'No symptoms provided.'}</p>
+                                </div>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <button class="btn btn-primary" style="padding: 0.75rem; font-size: 1rem;" onclick="App.alert('Consultation', 'Starting video call with ${a.patient_name}...')">START CONSULTATION</button>
+                                    <button class="btn btn-outline" style="padding: 0.75rem; font-size: 1rem; width: auto;" onclick="location.href='patient-history.html?id=${a.patient_id}'">RECORDS</button>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+
+                    // Render Recent Completions
+                    const historyTable = document.getElementById('history-table');
+                    if (data.past_consultations.length === 0) {
+                        historyTable.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 1rem;">No completed visits yet.</td></tr>';
+                    } else {
+                        historyTable.innerHTML = data.past_consultations.map(p => `
+                            <tr style="border-bottom: 1px solid #e2e8f0;">
+                                <td style="padding: 0.75rem 0;">${p.patient_name}</td>
+                                <td style="padding: 0.75rem 0;">${p.time.split(' ')[1]}</td>
+                                <td style="padding: 0.75rem 0;">Follow-up</td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            } catch (err) {
+                console.error("Dashboard error", err);
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            location.href = 'login.html';
+        }
+    </script>
+</body>
+
+
+</html>

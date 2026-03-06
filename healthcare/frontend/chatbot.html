@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Chatbot | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body style="height: 100vh; display: flex; flex-direction: column;">
+    <div class="container fade-in"
+        style="flex: 1; display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0;">
+        <header style="padding: 1rem 0; display: flex; align-items: center; gap: 1rem;">
+            <a href="index.html" class="nav-item" style="color: var(--text-muted); font-size: 1.5rem;"><i
+                    class="bi bi-arrow-left"></i></a>
+            <div>
+                <h1 style="font-size: 1.5rem;">Health Assistant</h1>
+                <p style="color: var(--success); font-weight: 700; font-size: 0.8rem;">● Online</p>
+            </div>
+        </header>
+
+        <div id="chat-messages" style="flex: 1; overflow-y: auto; padding-bottom: 2rem;">
+            <!-- Welcome Message -->
+            <div class="glass-card"
+                style="max-width: 85%; margin-bottom: 1rem; border-radius: 0 1rem 1rem 1rem; padding: 1rem; background: var(--surface);">
+                <p style="font-size: 0.9rem;">Hello! I'm your healthcare assistant. How can I help you today?</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;">
+                    <button onclick="sendQuickMsg('I have fever')" class="btn"
+                        style="width: auto; padding: 0.5rem 0.75rem; font-size: 0.8rem; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">I
+                        have fever</button>
+                    <button onclick="sendQuickMsg('Nearest PHC')" class="btn"
+                        style="width: auto; padding: 0.5rem 0.75rem; font-size: 0.8rem; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">Nearest
+                        PHC</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="low-bandwidth-banner"
+            style="display: none; background: #fee2e2; color: #991b1b; padding: 0.5rem; text-align: center; font-size: 0.8rem; font-weight: 700;">
+            <i class="bi bi-wifi-off"></i> Low Bandwidth: Animations disabled
+        </div>
+
+        <div class="glass-card"
+            style="border-radius: 1.5rem 1.5rem 0 0; padding: 1rem; border-top: 2px solid var(--border); box-shadow: 0 -10px 20px -10px rgba(0,0,0,0.1);">
+            <form id="chat-form" style="display: flex; gap: 0.5rem;">
+                <input type="text" id="chat-input" placeholder="Type a message..."
+                    style="border: none; background: var(--background); padding: 1rem; border-radius: 1rem; flex: 1; outline: none;">
+                <button type="button" id="voice-input" class="btn btn-outline"
+                    style="width: auto; padding: 0.5rem 1rem;"><i class="bi bi-mic-fill"></i></button>
+                <button type="submit" class="btn btn-primary" style="width: auto; padding: 0.5rem 1.5rem;"><i
+                        class="bi bi-send-fill" style="margin: 0;"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatMessages = document.getElementById('chat-messages');
+
+        function addMessage(text, role = 'bot') {
+            const div = document.createElement('div');
+            const isBot = role === 'bot';
+            div.className = 'fade-in';
+            div.style.cssText = `
+                max-width: 85%;
+                margin-bottom: 1rem;
+                padding: 1rem;
+                font-size: 0.9rem;
+                background: ${isBot ? 'var(--surface)' : 'var(--primary)'};
+                color: ${isBot ? 'var(--text)' : 'white'};
+                align-self: ${isBot ? 'flex-start' : 'flex-end'};
+                border-radius: ${isBot ? '0 1rem 1rem 1rem' : '1rem 0 1rem 1rem'};
+                margin-left: ${isBot ? '0' : 'auto'};
+                border: ${isBot ? '1px solid var(--border)' : 'none'};
+            `;
+            div.textContent = text;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        chatForm.onsubmit = (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            chatInput.value = '';
+
+            // Bot Response Logic
+            setTimeout(() => {
+                let response = "I'm a health assistant, but I cannot replace a doctor's advice. For specific medical concerns, please book a remote consultation through the app.";
+                if (text.toLowerCase().includes('fever')) response = "Fever can be a sign of infection. Drink plenty of fluids and rest. If it exceeds 102°F, please consult a doctor.";
+                if (text.toLowerCase().includes('phc') || text.toLowerCase().includes('hospital')) response = "The nearest Primary Health Center is PHC Rampur, 2km away from your registered location.";
+                addMessage(response, 'bot');
+            }, 1000);
+        };
+
+        window.sendQuickMsg = (text) => {
+            chatInput.value = text;
+            chatForm.dispatchEvent(new Event('submit'));
+        };
+
+        // Network Status Observer for Low-Bandwidth Mode
+        if (navigator.connection && navigator.connection.saveData) {
+            document.getElementById('low-bandwidth-banner').style.display = 'block';
+            document.body.classList.add('low-bandwidth');
+        }
+    </script>
+</body>
+
+</html>

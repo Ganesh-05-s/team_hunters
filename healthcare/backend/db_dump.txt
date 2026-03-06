@@ -1,0 +1,40 @@
+
+--- Table users (6 rows) ---
+Columns: id, email, phone, password_hash, role, full_name, location, created_at, medical_history, chronic_conditions, emergency_contact, qualification, region, availability
+(1, 'test@example.com', '1234567890', '$2b$12$n2Uxd1rfGkz.c7HZ4rv.3et/flXKjC5AB662VxvN8OxNrUFq4XN0y', 'patient', 'Test User', 'Test Village', '2026-03-05 16:16:29.726001', None, None, None, None, None, None)
+(2, 'mrganeshgaming2005@gmail.com', '7598977595', '$2b$12$SDoCmzTyr2gKBN.ap3OxIuS6OZCF4AVYEnzpke8x7Alo5eT1RqRO.', 'patient', 'Ganesh s', 'mappadugai', '2026-03-05 16:22:19.759662', None, None, None, None, None, None)
+(3, 'ajaymarimuthu07@gmail.com', '8508851504', '$2b$12$S0.t49v3BarXMIexTqJcqOLzU12OLh3Fmxl9CPYtesqsHlNJqggXu', 'chw', 'ajay', 'mappadugai', '2026-03-05 16:35:27.627063', None, None, None, None, None, None)
+(4, 'tvsbike@gmail.com', '9876543210', '$2b$12$WooXyD.MTFfZpWYQEY4O9u/mewuIMXXdev7wvYeHCAqlqTLYpjWd2', 'patient', 'nantha', 'annasalai', '2026-03-05 17:37:32.261501', None, None, None, None, None, None)
+(5, 'rameshsharma@gmail.com', '8906784565', '$2b$12$XUQL/TkZmUFaPsRwBhMPzevK/SBzCo0xyfrjJ/kYVKcPXr4pEH086', 'doctor', 'ramesh', 'mayiladuthurai', '2026-03-06 01:38:33.033991', None, None, None, None, None, None)
+(6, 'rameshsharma123@gmail.com', '9806784567', '$2b$12$zAS59YbIa5lQOB9UMioVmu3abG/vBUAQWBMDgQrhevy8Iek/Lz/ZO', 'doctor', 'ramesh', 'mayiladuthurai', '2026-03-06 03:16:21.355339', None, None, None, None, None, None)
+
+--- Table health_facilities (0 rows) ---
+Columns: id, name, facility_type, latitude, longitude, address, contact_info, services_available, is_operational, last_updated
+
+--- Table ngo_resources (0 rows) ---
+Columns: id, ngo_name, resource_type, quantity, region, last_updated
+
+--- Table appointments (1 rows) ---
+Columns: id, patient_id, doctor_id, scheduled_time, status, symptoms, created_at
+(1, 1, 5, '2026-06-12 10:30:00.000000', 'pending', 'Test symptoms', '2026-03-06 01:44:20.661720')
+
+--- Table iot_readings (0 rows) ---
+Columns: id, patient_id, chw_id, reading_type, value, unit, timestamp, device_id
+
+--- Table triage_results (9 rows) ---
+Columns: id, patient_id, symptoms, severity, recommendation, created_at
+(1, 2, 'vomit\n', 'MILD', 'Monitor your symptoms and rest. Consult if it persists.', '2026-03-05 18:22:42.751861')
+(2, 2, 'vomit with headache', 'MILD', 'Rest, hydrate, and monitor your headache.', '2026-03-05 18:22:55.897799')
+(3, 2, 'vomit with fever\n', 'MILD', 'Rest, hydrate, and monitor your fever.', '2026-03-05 18:24:15.311148')
+(4, 2, 'i have high fever with vomit\n', 'MILD', 'Rest, hydrate, and monitor your fever.', '2026-03-05 18:24:50.057665')
+(5, 2, 'i have high fever with vomits', 'MILD', 'Rest, hydrate, and monitor your fever.', '2026-03-05 18:25:31.284729')
+(6, 2, 'i have stomach pain\n', 'MILD', 'Rest, hydrate, and monitor your stomach pain.', '2026-03-05 18:25:50.450930')
+(7, 2, 'i have vomits\n', 'MILD', 'Monitor your symptoms and rest. Consult if it persists.', '2026-03-05 18:33:21.364233')
+(8, 2, 'i  have fever\n', 'MILD', 'Rest, hydrate, and monitor your fever.', '2026-03-06 01:19:59.964885')
+(9, 2, 'i have fever', 'MILD', 'Rest, hydrate, and monitor your fever.', '2026-03-06 01:20:30.250654')
+
+--- Table consultation_records (0 rows) ---
+Columns: id, appointment_id, doctor_notes, diagnosis, audio_video_log, created_at
+
+--- Table prescriptions (0 rows) ---
+Columns: id, consultation_id, patient_id, doctor_id, medication_list, dosage_instructions, prescription_image, created_at

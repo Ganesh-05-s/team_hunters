@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body>
+    <div class="container fade-in">
+        <header style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+            <h1>Profile Settings</h1>
+            <button id="edit-btn" onclick="toggleEdit()" class="btn"
+                style="width: auto; padding: 0.5rem 1rem; background: var(--surface); color: var(--primary); border: 1px solid var(--primary);">
+                <i class="bi bi-pencil"></i> EDIT
+            </button>
+        </header>
+
+        <section class="glass-card" style="text-align: center; margin-bottom: 2rem;">
+            <div style="position: relative; display: inline-block;">
+                <i class="bi bi-person-circle" style="font-size: 5rem; color: var(--primary);"></i>
+                <div
+                    style="position: absolute; bottom: 0; right: 0; background: var(--success); color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 3px solid var(--surface);">
+                    <i class="bi bi-check" style="font-size: 1.2rem;"></i>
+                </div>
+            </div>
+            <h2 id="display-name" style="margin-top: 1rem;">User Name</h2>
+            <span id="role-badge" class="badge">ROLE</span>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">Verified Member</p>
+        </section>
+
+        <form id="profile-form">
+            <!-- Universal Basic Data -->
+            <div class="form-field">
+                <label for="p-email">Email Address (Primary ID)</label>
+                <input type="email" id="p-email" value="user@example.com" disabled>
+            </div>
+
+            <div class="form-field">
+                <label for="p-phone">Mobile Number</label>
+                <input type="tel" id="p-phone" value="+91 00000 00000" disabled>
+            </div>
+
+            <!-- Role-Specific Data: Patients -->
+            <div id="patient-section">
+                <div class="form-field">
+                    <label for="p-address">Home Address / Village</label>
+                    <input type="text" id="p-address" placeholder="Enter village name" disabled class="editable">
+                </div>
+                <div class="form-field">
+                    <label for="p-emergency">Emergency Contact</label>
+                    <input type="tel" id="p-emergency" placeholder="Emergency number" disabled class="editable">
+                </div>
+                <div class="glass-card" style="margin-bottom: 1.5rem; background: #fff1f2;">
+                    <h3 style="color: #be123c; font-size: 1rem; margin-bottom: 0.5rem;"><i
+                            class="bi bi-heart-pulse-fill"></i> Medical Conditions</h3>
+                    <textarea id="p-history" disabled class="editable" style="background: white;"
+                        placeholder="Describe any conditions..."></textarea>
+                </div>
+            </div>
+
+            <!-- Role-Specific Data: Doctor/CHW Area -->
+            <div id="staff-section" style="display: none;">
+                <div class="form-field">
+                    <label for="s-qual">Qualifications</label>
+                    <input type="text" id="s-qual" placeholder="Degrees/Certifications" disabled class="editable">
+                </div>
+                <div class="form-field">
+                    <label for="s-region">Assigned Service Region</label>
+                    <input type="text" id="s-region" placeholder="Region name" disabled class="editable">
+                </div>
+                <div class="form-field">
+                    <label for="s-avail">Availability Hours</label>
+                    <input type="text" id="s-avail" placeholder="e.g. 9 AM - 5 PM" disabled class="editable">
+                </div>
+            </div>
+
+            <div id="save-actions" style="display: none; gap: 1rem; margin-top: 2rem;">
+                <button type="button" onclick="cancelEdit()" class="btn btn-outline"
+                    style="background: white;">CANCEL</button>
+                <button type="submit" class="btn btn-primary">SAVE CHANGES</button>
+            </div>
+        </form>
+
+        <div style="height: 100px;"></div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="bi bi-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="resources.html" class="nav-item">
+            <i class="bi bi-geo-alt"></i>
+            <span>Facilities</span>
+        </a>
+        <a href="profile.html" class="nav-item active">
+            <i class="bi bi-person"></i>
+            <span>Profile</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+    </nav>
+
+    <script src="js/app.js"></script>
+    <script>
+        const roleBadge = document.getElementById('role-badge');
+        const displayName = document.getElementById('display-name');
+
+        // Pre-load from localStorage to show data immediately
+        function preLoadProfile() {
+            const rawData = localStorage.getItem('user_data');
+            if (!rawData) return;
+
+            const user = JSON.parse(rawData);
+            if (user.full_name) displayName.textContent = user.full_name;
+            if (user.role) {
+                roleBadge.textContent = user.role.toUpperCase();
+                roleBadge.className = `badge badge-${user.role.toLowerCase()}`;
+            }
+            if (user.email) document.getElementById('p-email').value = user.email;
+            if (user.phone) document.getElementById('p-phone').value = user.phone;
+            if (user.location) document.getElementById('p-address').value = user.location;
+            if (user.emergency_contact) document.getElementById('p-emergency').value = user.emergency_contact;
+            if (user.medical_history) document.getElementById('p-history').value = user.medical_history;
+
+            if (user.qualification) document.getElementById('s-qual').value = user.qualification;
+            if (user.region) document.getElementById('s-region').value = user.region;
+            if (user.availability) document.getElementById('s-avail').value = user.availability;
+
+            if (user.role && user.role.toLowerCase() !== 'patient') {
+                document.getElementById('patient-section').style.display = 'none';
+                document.getElementById('staff-section').style.display = 'block';
+            }
+        }
+
+        async function loadProfile() {
+            preLoadProfile();
+            try {
+                const response = await fetch(`${App.API_URL}/auth/profile`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+                });
+                const user = await response.json();
+
+                if (response.ok) {
+                    displayName.textContent = user.full_name;
+                    roleBadge.textContent = user.role.toUpperCase();
+                    roleBadge.className = `badge badge-${user.role.toLowerCase()}`;
+
+                    document.getElementById('p-email').value = user.email;
+                    document.getElementById('p-phone').value = user.phone;
+                    document.getElementById('p-address').value = user.location || '';
+                    document.getElementById('p-emergency').value = user.emergency_contact || '';
+                    document.getElementById('p-history').value = user.medical_history || '';
+
+                    document.getElementById('s-qual').value = user.qualification || '';
+                    document.getElementById('s-region').value = user.region || '';
+                    document.getElementById('s-avail').value = user.availability || '';
+
+                    if (user.role.toLowerCase() !== 'patient') {
+                        document.getElementById('patient-section').style.display = 'none';
+                        document.getElementById('staff-section').style.display = 'block';
+                    }
+
+                    // Update localStorage with latest data
+                    localStorage.setItem('user_data', JSON.stringify(user));
+                } else {
+                    App.alert('Note', 'Using locally saved profile data. Connect to internet for latest updates.', 'warning');
+                }
+            } catch (err) {
+                console.error(err);
+                App.alert('Offline', 'Using locally saved profile data.', 'secondary');
+            }
+        }
+
+        loadProfile();
+
+        let isEditing = false;
+        const profileForm = document.getElementById('profile-form');
+        const editBtn = document.getElementById('edit-btn');
+        const saveActions = document.getElementById('save-actions');
+        const editableFields = document.querySelectorAll('.editable');
+
+        function toggleEdit() {
+            isEditing = true;
+            editBtn.style.display = 'none';
+            saveActions.style.display = 'flex';
+            editableFields.forEach(f => f.disabled = false);
+            App.alert('Edit Mode', 'You can now update your details.');
+        }
+
+        function cancelEdit() {
+            isEditing = false;
+            editBtn.style.display = 'flex';
+            saveActions.style.display = 'none';
+            editableFields.forEach(f => f.disabled = true);
+        }
+
+        profileForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                location: document.getElementById('p-address').value,
+                emergency_contact: document.getElementById('p-emergency').value,
+                medical_history: document.getElementById('p-history').value,
+                qualification: document.getElementById('s-qual').value,
+                region: document.getElementById('s-region').value,
+                availability: document.getElementById('s-avail').value
+            };
+
+            try {
+                const response = await fetch(`${App.API_URL}/auth/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    App.alert('Success', result.msg);
+                    cancelEdit();
+                } else {
+                    App.alert('Error', result.msg, 'danger');
+                }
+            } catch (err) {
+                App.alert('Error', 'Update failed', 'danger');
+            }
+        };
+    </script>
+</body>
+
+</html>

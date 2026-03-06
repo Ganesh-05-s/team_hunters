@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nearby Facilities | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #map {
+            height: 350px;
+            width: 100%;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            z-index: 1;
+        }
+
+        .facility-card {
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            cursor: pointer;
+        }
+
+        .facility-card i {
+            font-size: 1.5rem;
+            color: var(--primary);
+            padding: 1rem;
+            background: var(--background);
+            border-radius: 50%;
+        }
+
+        .filter-chip {
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            white-space: nowrap;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .filter-chip.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container fade-in">
+        <header style="margin-bottom: 1.5rem;">
+            <h1>Healthcare Near You</h1>
+            <p style="color: var(--text-muted);">Find hospitals, clinics, and ambulances nearby.</p>
+        </header>
+
+        <div style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 1rem; margin-bottom: 1rem;">
+            <button class="filter-chip active">All</button>
+            <button class="filter-chip">PHC</button>
+            <button class="filter-chip">Hospitals</button>
+            <button class="filter-chip">Ambulance</button>
+            <button class="filter-chip">Medical Camps</button>
+        </div>
+
+        <div id="map"></div>
+
+        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <h2>Nearby Facilities</h2>
+            <button id="use-gps" class="btn"
+                style="width: auto; padding: 0.5rem 1rem; font-size: 0.8rem; background: var(--surface); color: var(--primary); border: 1px solid var(--primary);">
+                <i class="bi bi-crosshair"></i> USE GPS
+            </button>
+        </div>
+
+        <div id="facilities-list" style="margin-top: 1rem;">
+            <div class="glass-card facility-card">
+                <i class="bi bi-hospital"></i>
+                <div>
+                    <h3 style="font-size: 1rem;">PHC Rampur</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">2.4 km away | Open 24/7</p>
+                </div>
+            </div>
+            <div class="glass-card facility-card">
+                <i class="bi bi-truck-flatbed"></i>
+                <div>
+                    <h3 style="font-size: 1rem;">Ambulance 108</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">Available in 10 mins</p>
+                </div>
+            </div>
+            <div class="glass-card facility-card">
+                <i class="bi bi-geo-fill"></i>
+                <div>
+                    <h3 style="font-size: 1rem;">Mobile Health Van</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">At Rampur Square (Today)</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="offline-map-msg"
+            style="display: none; margin-top: 2rem; background: #fee2e2; color: #991b1b; padding: 1rem; border-radius: 1rem; text-align: center;">
+            <p style="font-weight: 700;"><i class="bi bi-cloud-slash"></i> Offline Mode</p>
+            <p style="font-size: 0.9rem;">Interactive map tiles are not available, but facility names are cached below.
+            </p>
+        </div>
+
+        <div style="height:100px;"></div>
+    </div>
+
+    <!-- Nav Support -->
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="bi bi-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="resources.html" class="nav-item active">
+            <i class="bi bi-geo-alt"></i>
+            <span>Facilities</span>
+        </a>
+        <a href="profile.html" class="nav-item">
+            <i class="bi bi-person"></i>
+            <span>Profile</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+    </nav>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Initialize Map (Leaflet)
+        const map = L.map('map').setView([23.2599, 77.4126], 13); // Default to a center
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Marker for user
+        const userMarker = L.marker([23.2599, 77.4126]).addTo(map).bindPopup('You are here').openPopup();
+
+        // Markers for facilities (Mock)
+        const facilities = [
+            { name: "PHC Rampur", lat: 23.2650, lng: 77.4200 },
+            { name: "Rampur General Hospital", lat: 23.2550, lng: 77.4050 }
+        ];
+
+        facilities.forEach(f => {
+            L.marker([f.lat, f.lng]).addTo(map).bindPopup(f.name);
+        });
+
+        document.getElementById('use-gps').onclick = () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    const { latitude, longitude } = pos.coords;
+                    map.setView([latitude, longitude], 15);
+                    userMarker.setLatLng([latitude, longitude]).setPopupContent('GPS Location Acquired').openPopup();
+                }, () => {
+                    App.alert('Error', 'Unable to access GPS', 'danger');
+                });
+            }
+        };
+
+        // Offline logic
+        if (!navigator.onLine) {
+            document.getElementById('map').style.display = 'none';
+            document.getElementById('offline-map-msg').style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>

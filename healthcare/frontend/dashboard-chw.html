@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHW Field Dashboard | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body style="background: #fffbeb;">
+    <div class="container fade-in">
+        <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h1>CHW Field Portal</h1>
+                <p style="color: #92400e; font-weight: 500;">Village Area: Rampur Rural</p>
+            </div>
+            <button onclick="App.logout()" class="btn btn-outline"
+                style="width: auto; padding: 0.5rem 1rem; color: #ef4444; border-color: #fecaca;">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+        </header>
+
+        <section class="glass-card" style="background: #fbbf24; color: #78350f; margin-bottom: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <p style="font-weight: 700;"><i class="bi bi-cloud-arrow-up"></i> Sync Status</p>
+                <span id="sync-badge" class="badge" style="background: white; color: #78350f;">UP TO DATE</span>
+            </div>
+            <button onclick="handleSync()" class="btn"
+                style="margin-top: 1rem; background: #78350f; color: white; padding: 0.75rem;">MANUAL
+                SYNC NOW</button>
+        </section>
+
+        <h2>Field Patient List</h2>
+        <div id="patient-list" style="margin-top: 1rem;">
+            <p style="color: var(--text-muted);">Loading patients...</p>
+        </div>
+
+        <button onclick="openRegisterModal()" class="btn"
+            style="background: #10b981; color: white; margin-top: 1rem; padding: 1.25rem;">
+            <i class="bi bi-person-plus"></i> REGISTER NEW PATIENT IN FIELD
+        </button>
+
+        <div style="height: 100px;"></div>
+    </div>
+
+    <!-- Registration Modal -->
+    <div id="register-modal"
+        style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 4000; align-items: center; justify-content: center; padding: 1rem;">
+        <div class="glass-card"
+            style="background: white; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="margin: 0;">New Patient</h2>
+                <button onclick="closeRegisterModal()"
+                    style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+            </div>
+            <form id="register-form">
+                <div class="form-field">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" required placeholder="e.g. Rajesh Kumar">
+                </div>
+                <div class="form-field">
+                    <label>Phone Number</label>
+                    <input type="tel" id="reg-phone" required placeholder="10 digit number">
+                </div>
+                <div class="form-field">
+                    <label>Email (Optional)</label>
+                    <input type="email" id="reg-email" placeholder="patient@example.com">
+                </div>
+                <div class="form-field">
+                    <label>Village / Address</label>
+                    <input type="text" id="reg-location" required placeholder="Village name or street">
+                </div>
+                <div class="form-field">
+                    <label>Known Diseases / Medical History</label>
+                    <textarea id="reg-history" rows="3" placeholder="Diabetes, Hypertension, etc."></textarea>
+                </div>
+                <div class="form-field">
+                    <label>Chronic Conditions</label>
+                    <input type="text" id="reg-chronic" placeholder="Any long-term illness">
+                </div>
+                <div class="form-field">
+                    <label>Emergency Contact</label>
+                    <input type="tel" id="reg-emergency" placeholder="Relative's phone number">
+                </div>
+                <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">SAVE PATIENT DATA</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Same Nav as Home -->
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="bi bi-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="dashboard-chw.html" class="nav-item active">
+            <i class="bi bi-people"></i>
+            <span>Patients</span>
+        </a>
+        <a href="sync.html" class="nav-item">
+            <i class="bi bi-cloud-arrow-up"></i>
+            <span>Sync</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+    </nav>
+    <script src="js/app.js"></script>
+    <script src="js/indexeddb.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCHWDashboard();
+        });
+
+        async function loadCHWDashboard() {
+            try {
+                const response = await fetch(`${App.API_URL}/chw/dashboard`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    renderPatients(data.assigned_patients);
+                }
+            } catch (err) {
+                console.error("Failed to load CHW dashboard", err);
+            }
+        }
+
+        function renderPatients(patients) {
+            const list = document.getElementById('patient-list');
+            if (!patients || patients.length === 0) {
+                list.innerHTML = '<p style="color: var(--text-muted);">No patients found in your region.</p>';
+                return;
+            }
+
+            list.innerHTML = patients.map(p => `
+                <div class="glass-card" style="margin-bottom: 1rem; background: white;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <div>
+                            <h3 style="margin: 0;">${p.name}</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">${p.location || 'No address'}</p>
+                        </div>
+                        <span class="badge badge-patient" style="font-size: 0.7rem;">PATIENT</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem;" onclick="location.href='profile.html?id=${p.id}'">VIEW PROFILE</button>
+                        <button class="btn btn-outline" style="padding: 0.5rem; font-size: 0.8rem; background: #7c3aed; color: white; border: none;" onclick="App.alert('IoT', 'Connecting to device for ${p.name}...')">READ IOT</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openRegisterModal() {
+            document.getElementById('register-modal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeRegisterModal() {
+            document.getElementById('register-modal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        document.getElementById('register-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                full_name: document.getElementById('reg-name').value,
+                phone: document.getElementById('reg-phone').value,
+                email: document.getElementById('reg-email').value || `${Date.now()}@rural.health`,
+                location: document.getElementById('reg-location').value,
+                medical_history: document.getElementById('reg-history').value,
+                chronic_conditions: document.getElementById('reg-chronic').value,
+                emergency_contact: document.getElementById('reg-emergency').value,
+                role: 'patient',
+                password: 'password123' // Default password for new field registrations
+            };
+
+            try {
+                const response = await fetch(`${App.API_URL}/chw/register-patient`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    App.alert('Success', 'Patient registered successfully!');
+                    closeRegisterModal();
+                    loadCHWDashboard();
+                    document.getElementById('register-form').reset();
+                } else {
+                    const err = await response.json();
+                    App.alert('Error', err.msg || 'Registration failed', 'danger');
+                }
+            } catch (err) {
+                App.alert('Error', 'Server connection failed. Data will sync later.', 'danger');
+                // Could implement offline save here
+            }
+        };
+
+        function handleSync() {
+            App.alert('Sync', 'Syncing field data with cloud servers...');
+            setTimeout(() => {
+                document.getElementById('sync-badge').textContent = 'UP TO DATE';
+                document.getElementById('sync-badge').style.background = '#dcfce7';
+                document.getElementById('sync-badge').style.color = '#166534';
+            }, 1500);
+        }
+    </script>
+</body>
+
+</html>

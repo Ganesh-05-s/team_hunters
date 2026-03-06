@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sync Manager | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body>
+    <div class="container fade-in">
+        <header style="margin-bottom: 2rem;">
+            <h1>Sync Status</h1>
+            <p style="color: var(--text-muted);">Manage your offline data and synchronization.</p>
+        </header>
+
+        <section class="glass-card"
+            style="margin-bottom: 2rem; border-top: 5px solid var(--primary); text-align: center;">
+            <div id="online-status" class="badge"
+                style="padding: 0.5rem 1rem; border-radius: 2rem; background: #dcfce7; color: #166534; font-weight: 700; display: inline-block;">
+                <i class="bi bi-wifi"></i> ONLINE
+            </div>
+            <h2 id="pending-count" style="font-size: 2.5rem; margin: 1rem 0;">0</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Total pending records for sync</p>
+            <p style="font-size: 0.8rem; margin-top: 0.5rem; opacity: 0.7;">Last sync: <span
+                    id="last-sync-time">Never</span></p>
+            <button id="manual-sync-btn" onclick="performSync()" class="btn btn-primary" style="margin-top: 1.5rem;">
+                <i class="bi bi-cloud-arrow-up"></i> START MANUAL SYNC
+            </button>
+        </section>
+
+        <h3>Offline Activity Queue</h3>
+        <div id="sync-history" style="margin-top: 1rem; margin-bottom: 2rem;">
+            <!-- History entries -->
+        </div>
+
+        <section class="glass-card" style="margin-bottom: 2rem; background: #fefce8;">
+            <h3 style="color: #854d0e; font-size: 1rem; margin-bottom: 0.5rem;"><i class="bi bi-info-circle"></i>
+                Conflict Resolution</h3>
+            <p style="font-size: 0.8rem; color: #92400e;">In case of data conflicts, the system prioritizes the "Last
+                Write Wins" rule automatically. Details of unresolved conflicts will appear here.</p>
+            <div id="conflict-log"
+                style="font-size: 0.8rem; margin-top: 1rem; color: #b45309; padding: 0.5rem; border: 1px dashed #d97706; border-radius: 0.5rem; display: none;">
+                <!-- Conflict log list -->
+            </div>
+        </section>
+
+        <div style="height: 100px;"></div>
+    </div>
+
+    <!-- Same Nav as Home -->
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="bi bi-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="consultation.html" class="nav-item">
+            <i class="bi bi-calendar-event"></i>
+            <span>Book</span>
+        </a>
+        <a href="sync.html" class="nav-item active">
+            <i class="bi bi-cloud-arrow-up"></i>
+            <span>Sync</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+    </nav>
+
+    <script src="js/app.js"></script>
+    <script src="js/indexeddb.js"></script>
+    <script>
+        const statusBadge = document.getElementById('online-status');
+        const pendingCountEl = document.getElementById('pending-count');
+        const syncHistory = document.getElementById('sync-history');
+        const lastSyncEl = document.getElementById('last-sync-time');
+
+        // Check Online/Offline status
+        function updateOnlineStatus() {
+            if (navigator.onLine) {
+                statusBadge.innerHTML = '<i class="bi bi-wifi"></i> ONLINE';
+                statusBadge.style.background = '#dcfce7';
+                statusBadge.style.color = '#166534';
+            } else {
+                statusBadge.innerHTML = '<i class="bi bi-wifi-off"></i> OFFLINE';
+                statusBadge.style.background = '#fee2e2';
+                statusBadge.style.color = '#991b1b';
+            }
+        }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+
+        async function updatePendingQueue() {
+            const queue = await OfflineDB.getQueue();
+            pendingCountEl.textContent = queue.length;
+
+            syncHistory.innerHTML = '';
+            if (queue.length === 0) {
+                syncHistory.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 2rem;">No pending data to sync.</p>';
+                return;
+            }
+
+            queue.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'glass-card';
+                div.style.cssText = 'margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; background: white;';
+                div.innerHTML = `
+                    <div>
+                        <p style="font-weight: 700; font-size: 0.9rem;">${item.table.toUpperCase()} Update</p>
+                        <p style="color: var(--text-muted); font-size: 0.7rem;">Created: ${new Date(item.timestamp).toLocaleString()}</p>
+                    </div>
+                    <span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.7rem;">QUEUED</span>
+                `;
+                syncHistory.appendChild(div);
+            });
+        }
+
+        async function performSync() {
+            if (!navigator.onLine) {
+                App.alert('Offline', 'Cannot sync while offline. Please connect to internet.', 'danger');
+                return;
+            }
+
+            const queue = await OfflineDB.getQueue();
+            if (queue.length === 0) {
+                App.alert('Sync', 'Everything is up to date.');
+                return;
+            }
+
+            App.alert('Syncing', 'Uploading your data to cloud...');
+            // In a real app, this would be a fetch() call.
+            await new Promise(r => setTimeout(r, 2000));
+
+            await OfflineDB.clearQueue();
+            lastSyncEl.textContent = new Date().toLocaleString();
+            App.alert('Sync Success', 'Cloud sync completed successfully.');
+            updatePendingQueue();
+        }
+
+        // Initialize queue display
+        updatePendingQueue();
+    </script>
+</body>
+
+</html>

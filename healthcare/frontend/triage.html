@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Symptom Triage | Rural Health</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body>
+    <div class="container fade-in">
+        <header style="margin-bottom: 2rem;">
+            <h1>Symptom Check</h1>
+            <p style="color: var(--text-muted);">Describe how you are feeling. The AI will guide you.</p>
+        </header>
+
+        <section class="glass-card" style="margin-bottom: 1rem; border-left: 5px solid var(--accent);">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #92400e;">
+                <i class="bi bi-info-circle"></i> Quick Tip:
+            </p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">
+                Describe symptoms clearly like "Pain in chest" or "High fever for 2 days".
+            </p>
+        </section>
+
+        <form id="triage-form" style="margin-bottom: 2rem;">
+            <div class="form-field">
+                <label for="symptoms">What are your symptoms?</label>
+                <textarea id="symptoms" rows="4" placeholder="Enter symptoms here..." required></textarea>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                <button type="button" id="voice-input" class="btn btn-outline"
+                    style="width: auto; padding: 0.75rem 1rem;">
+                    <i class="bi bi-mic-fill"></i>
+                </button>
+                <button type="submit" class="btn btn-primary" style="flex: 1;">ANALYZE SYMPTOMS</button>
+            </div>
+        </form>
+
+        <div id="loading" style="display: none; text-align: center; padding: 2rem;">
+            <div style="font-size: 1.5rem; animation: rotate 2s linear infinite;">
+                <i class="bi bi-arrow-repeat"></i>
+            </div>
+            <p style="margin-top: 1rem; font-weight: 700;">AI is analyzing...</p>
+        </div>
+
+        <div id="result-card" class="glass-card"
+            style="display: none; animation: fadeIn 0.4s forwards; text-align: center; border-top: 8px solid var(--primary);">
+            <div id="severity-badge" class="badge"
+                style="font-size: 1.4rem; margin-bottom: 1rem; padding: 0.75rem 2rem; display: inline-block;">MODERATE
+            </div>
+            <h2 id="recommendation-title" style="margin: 1rem 0;">Visit a PHC</h2>
+            <p id="recommendation-text" style="color: var(--text-muted); margin-bottom: 2rem; font-size: 1.1rem;"></p>
+            <a href="consultation.html" class="btn btn-primary">BOOK CONSULTATION NOW</a>
+            <button onclick="location.reload()" class="btn btn-outline" style="margin-top: 1rem; padding: 0.5rem;">CHECK
+                AGAIN</button>
+        </div>
+
+        <div style="height: 100px;"></div>
+    </div>
+
+    <style>
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+
+    <script src="js/app.js"></script>
+    <script>
+        const form = document.getElementById('triage-form');
+        const loading = document.getElementById('loading');
+        const resultCard = document.getElementById('result-card');
+        const severityBadge = document.getElementById('severity-badge');
+        const recText = document.getElementById('recommendation-text');
+        const voiceBtn = document.getElementById('voice-input');
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const symptoms = document.getElementById('symptoms').value;
+
+            form.style.display = 'none';
+            loading.style.display = 'block';
+
+            try {
+                const response = await fetch(`${App.API_URL}/triage/analyze`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+                    },
+                    body: JSON.stringify({ symptoms })
+                });
+
+                const result = await response.json();
+
+                loading.style.display = 'none';
+
+                if (response.ok) {
+                    resultCard.style.display = 'block';
+                    severityBadge.textContent = result.severity;
+                    severityBadge.style.backgroundColor = result.color;
+                    severityBadge.style.color = 'white';
+                    recText.textContent = result.recommendation;
+
+                    const title = document.getElementById('recommendation-title');
+                    if (result.severity === 'CRITICAL') {
+                        title.textContent = "🔴 EMERGENCY ALERT";
+                        resultCard.style.borderColor = "#ef4444";
+                    } else if (result.severity === 'MODERATE') {
+                        title.textContent = "🟡 DOCTOR NEEDED";
+                        resultCard.style.borderColor = "#f59e0b";
+                    } else {
+                        title.textContent = "🟢 SAFE / MILD";
+                        resultCard.style.borderColor = "#10b981";
+                    }
+                } else {
+                    App.alert('System Error', result.msg || 'Analysis failed', 'danger');
+                    form.style.display = 'block';
+                }
+            } catch (err) {
+                loading.style.display = 'none';
+                form.style.display = 'block';
+                App.alert('Server Connection', 'Please ensure the backend is running.', 'danger');
+            }
+        };
+
+        voiceBtn.onclick = () => {
+            App.alert('Voice', 'Listening...', 'success');
+            setTimeout(() => {
+                document.getElementById('symptoms').value = 'I have high stomach pain with vomiting';
+            }, 1000);
+        };
+    </script>
+</body>
+
+</html>
